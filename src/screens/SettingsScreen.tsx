@@ -391,11 +391,13 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
             <Text style={styles.label}>{t(language, 'clearActiveGameLabel')}</Text>
             <Text style={styles.hint}>{t(language, 'clearActiveGameHint')}</Text>
             <TouchableOpacity
-              style={[styles.dangerButton, !hasActiveGame && styles.buttonDisabled]}
+              style={[styles.dangerButton, !hasActiveGame && styles.dangerButtonDisabled]}
               onPress={handleClearActiveGamePress}
               disabled={!hasActiveGame}
             >
-              <Text style={styles.dangerButtonText}>{t(language, 'clearActiveGameButton')}</Text>
+              <Text style={[styles.dangerButtonText, !hasActiveGame && styles.dangerButtonTextDisabled]}>
+                {t(language, 'clearActiveGameButton')}
+              </Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -629,9 +631,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
+  dangerButtonDisabled: {
+    backgroundColor: '#F3F4F6',
+    borderColor: '#E5E7EB',
+  },
   dangerButtonText: {
     color: '#B91C1C',
     fontSize: 14,
     fontWeight: '700',
+  },
+  dangerButtonTextDisabled: {
+    color: '#9CA3AF',
   },
 });
