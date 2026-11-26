@@ -83,6 +83,14 @@ export interface Translations {
   autoRestartLabel: string;
   autoRestartHint: string;
   autoRestartModalHint: string;
+  clearActiveGameLabel: string;
+  clearActiveGameHint: string;
+  clearActiveGameButton: string;
+  clearActiveGameTitle: string;
+  clearActiveGameMessage: string;
+  clearActiveGameDone: string;
+  clearActiveGameNothing: string;
+  failedClearActiveGame: string;
   intermediateModeLabel: string;
   intermediateModeHint: string;
   expertModeLabel: string;
@@ -203,6 +211,14 @@ export const translations: Record<Language, Translations> = {
     autoRestartLabel: '자동 다시 시작',
     autoRestartHint: '게임 종료 후 5초 안에 아무 동작이 없으면 새 게임이 자동으로 시작됩니다.',
     autoRestartModalHint: '「게임 다시 시작」을 누르면 바로 시작',
+    clearActiveGameLabel: '현재 게임 지우기',
+    clearActiveGameHint: '진행 중인 점수 기록을 삭제합니다. 리더보드의 다른 기록은 그대로 둡니다.',
+    clearActiveGameButton: '현재 게임 삭제',
+    clearActiveGameTitle: '현재 게임을 지울까요?',
+    clearActiveGameMessage: '이번 런의 점수가 사라지고 홈에서는 새 게임으로 시작합니다.',
+    clearActiveGameDone: '현재 게임을 지웠습니다.',
+    clearActiveGameNothing: '지울 진행 중인 게임이 없습니다.',
+    failedClearActiveGame: '현재 게임을 지우지 못했습니다. 다시 시도해 주세요.',
     intermediateModeLabel: '중급 모드 풀 (점수 < 80)',
     intermediateModeHint: '1 = 가장 어려움, 5 = 가장 쉬움',
     expertModeLabel: '고급 모드 풀 (점수 >= 80)',
@@ -321,6 +337,14 @@ export const translations: Record<Language, Translations> = {
     autoRestartLabel: 'Auto restart',
     autoRestartHint: 'After a game ends, start a new game in 5 seconds if you take no action.',
     autoRestartModalHint: 'Tap Restart to begin immediately',
+    clearActiveGameLabel: 'Clear current game',
+    clearActiveGameHint: 'Removes your in-progress score run. Other leaderboard entries are kept.',
+    clearActiveGameButton: 'Delete current game',
+    clearActiveGameTitle: 'Clear current game?',
+    clearActiveGameMessage: 'Your active run score will be removed and home will show Start Game.',
+    clearActiveGameDone: 'Current game cleared.',
+    clearActiveGameNothing: 'No in-progress game to clear.',
+    failedClearActiveGame: 'Could not clear the current game. Please try again.',
     intermediateModeLabel: 'Intermediate Mode Pool (Score < 80)',
     intermediateModeHint: '1 = hardest, 5 = easier',
     expertModeLabel: 'Expert Mode Pool (Score >= 80)',

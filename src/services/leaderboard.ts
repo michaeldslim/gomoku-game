@@ -134,6 +134,17 @@ export async function hasResumableRun(): Promise<boolean> {
   return true;
 }
 
+/** Deletes the most recent local run entry (active game). Older leaderboard rows stay. */
+export async function clearActiveGame(): Promise<boolean> {
+  const records = await readRecords();
+  const latest = getLatestRecord(records);
+  if (!latest) return false;
+
+  const next = withoutRecord(records, latest);
+  await writeRecords(next);
+  return true;
+}
+
 export async function clearLeaderboard(): Promise<void> {
   await AsyncStorage.removeItem(LEADERBOARD_STORAGE_KEY);
 }

@@ -22,7 +22,13 @@ import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import CareerScreen from './src/screens/CareerScreen';
 import { CareerProvider } from './src/career/CareerProvider';
-import { addLeaderboardEntry, fetchStartupScore, hasResumableRun, startFreshRun } from './src/services/leaderboard';
+import {
+  addLeaderboardEntry,
+  clearActiveGame,
+  fetchStartupScore,
+  hasResumableRun,
+  startFreshRun,
+} from './src/services/leaderboard';
 import { defaultUserSettings, fetchUserSettings, saveUserSettings, UserSettings } from './src/services/settings';
 import { APP_VERSION } from './src/constants/app';
 import { MASTER_SCORE_THRESHOLD, USE_TEST_MASTER_THRESHOLD } from './src/constants/scoring';
@@ -78,6 +84,7 @@ function AppContent() {
   const [settings, setSettings] = useState<UserSettings>(defaultUserSettings());
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [canResumeRun, setCanResumeRun] = useState(false);
+  const [gameMountKey, setGameMountKey] = useState(0);
   const prevScreenRef = useRef<Screen>('home');
   const settingsFromRef = useRef<'home' | 'game'>('home');
   const careerFromRef = useRef<Screen>('home');
@@ -141,6 +148,15 @@ function AppContent() {
     setStartupScore(0);
   }, []);
 
+  const handleClearActiveGame = useCallback(async (): Promise<boolean> => {
+    const cleared = await clearActiveGame();
+    if (!cleared) return false;
+    setStartupScore(0);
+    await refreshHomeRunState();
+    setGameMountKey((key) => key + 1);
+    return true;
+  }, [refreshHomeRunState]);
+
   const handleStartGame = useCallback(async () => {
     setIsStartingGame(true);
     const initial = await fetchStartupScore();
@@ -181,6 +197,7 @@ function AppContent() {
     return withOrientationGuide(
       <SafeAreaView style={styles.container}>
         <Game
+          key={gameMountKey}
           initialScore={startupScore}
           onScoreUpdate={handleScoreUpdate}
           onStartFreshRun={handleStartFreshRun}
@@ -214,6 +231,7 @@ function AppContent() {
               onSave={handleSaveSettings}
               onBack={handleSettingsBack}
               onOpenCareer={() => goToCareer('game')}
+              onClearActiveGame={handleClearActiveGame}
             />
           </View>
         )}
@@ -242,6 +260,7 @@ function AppContent() {
           onSave={handleSaveSettings}
           onBack={handleSettingsBack}
           onOpenCareer={() => goToCareer('home')}
+          onClearActiveGame={handleClearActiveGame}
         />
         <StatusBar style="auto" />
       </View>,

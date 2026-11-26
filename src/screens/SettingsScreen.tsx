@@ -22,6 +22,7 @@ import { BG_MUSIC_TRACK_IDS } from '../constants/bgMusic';
 import { AvatarPicker } from '../components/AvatarPicker';
 import { SettingsToggleRow } from '../components/SettingsToggleRow';
 import type { AvatarId } from '../constants/avatars';
+import { hasResumableRun } from '../services/leaderboard';
 import { createCareerTranslate } from '../utils/careerI18n';
 import { t } from '../utils/i18n';
 
@@ -30,6 +31,7 @@ interface Props {
   onBack: () => void;
   onSave: (next: UserSettings) => Promise<void> | void;
   onOpenCareer?: () => void;
+  onClearActiveGame?: () => Promise<boolean>;
 }
 
 const INTERMEDIATE_OPTIONS = [1, 2, 3, 4, 5];
@@ -54,7 +56,7 @@ const sanitizeExpertTopPool = (value: number): number => {
   return value;
 };
 
-export default function SettingsScreen({ initialSettings, onBack, onSave, onOpenCareer }: Props) {
+export default function SettingsScreen({ initialSettings, onBack, onSave, onOpenCareer, onClearActiveGame }: Props) {
   const insets = useSafeAreaInsets();
   const [language, setLanguage] = useState(initialSettings.language);
   const ct = createCareerTranslate(language);
@@ -70,6 +72,17 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
   const [careerModeEnabled, setCareerModeEnabled] = useState(initialSettings.careerModeEnabled);
   const [autoRestartEnabled, setAutoRestartEnabled] = useState(initialSettings.autoRestartEnabled);
   const [avatarsSectionVisible, setAvatarsSectionVisible] = useState(false);
+  const [hasActiveGame, setHasActiveGame] = useState(false);
+
+  const refreshActiveGameState = async () => {
+    const resumable = await hasResumableRun();
+    setHasActiveGame(resumable);
+  };
+
+  useEffect(() => {
+    void refreshActiveGameState();
+  }, []);
+
   useEffect(() => {
     setUserHandle(initialSettings.userHandle);
     setTimerEnabled(initialSettings.timerEnabled);
@@ -114,6 +127,33 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
     if (nicknameChanged) {
       await autoSave({ userHandle: userHandle.trim().slice(0, 24) });
     }
+  };
+
+  const handleClearActiveGamePress = () => {
+    if (!onClearActiveGame) return;
+
+    Alert.alert(t(language, 'clearActiveGameTitle'), t(language, 'clearActiveGameMessage'), [
+      { text: t(language, 'cancel'), style: 'cancel' },
+      {
+        text: t(language, 'clearActiveGameButton'),
+        style: 'destructive',
+        onPress: () => {
+          void (async () => {
+            try {
+              const cleared = await onClearActiveGame();
+              await refreshActiveGameState();
+              if (cleared) {
+                Alert.alert(t(language, 'cleared'), t(language, 'clearActiveGameDone'));
+              } else {
+                Alert.alert(t(language, 'clearActiveGameNothing'));
+              }
+            } catch {
+              Alert.alert(t(language, 'error'), t(language, 'failedClearActiveGame'));
+            }
+          })();
+        },
+      },
+    ]);
   };
 
   return (
@@ -346,6 +386,20 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
           </View>
         </View>
 
+        {onClearActiveGame ? (
+          <View style={styles.card}>
+            <Text style={styles.label}>{t(language, 'clearActiveGameLabel')}</Text>
+            <Text style={styles.hint}>{t(language, 'clearActiveGameHint')}</Text>
+            <TouchableOpacity
+              style={[styles.dangerButton, !hasActiveGame && styles.buttonDisabled]}
+              onPress={handleClearActiveGamePress}
+              disabled={!hasActiveGame}
+            >
+              <Text style={styles.dangerButtonText}>{t(language, 'clearActiveGameButton')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         <View style={styles.card}>
           <Text style={styles.label}>{t(language, 'intermediateModeLabel')}</Text>
           <Text style={styles.hint}>{t(language, 'intermediateModeHint')}</Text>
@@ -565,5 +619,19 @@ const styles = StyleSheet.create({
   },
   buttonDisabled: {
     opacity: 0.6,
+  },
+  dangerButton: {
+    marginTop: 4,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 10,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  dangerButtonText: {
+    color: '#B91C1C',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });
