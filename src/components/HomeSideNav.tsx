@@ -10,6 +10,7 @@ interface HomeSideNavProps {
   language: Language;
   isStartingGame: boolean;
   settingsLoaded: boolean;
+  canResumeRun: boolean;
   onStartGame: () => void;
   onLeaderboard: () => void;
   onSettings: () => void;
@@ -19,6 +20,7 @@ export function HomeSideNav({
   language,
   isStartingGame,
   settingsLoaded,
+  canResumeRun,
   onStartGame,
   onLeaderboard,
   onSettings,
@@ -38,7 +40,9 @@ export function HomeSideNav({
             {isStartingGame ? (
               <ActivityIndicator color={colors.buttonText} />
             ) : (
-              <Text style={styles.primaryButtonText}>{t(language, 'startGame')}</Text>
+              <Text style={styles.primaryButtonText}>
+                {t(language, canResumeRun ? 'continueGame' : 'startGame')}
+              </Text>
             )}
           </Pressable>
 

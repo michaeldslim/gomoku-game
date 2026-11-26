@@ -22,7 +22,7 @@ import LeaderboardScreen from './src/screens/LeaderboardScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import CareerScreen from './src/screens/CareerScreen';
 import { CareerProvider } from './src/career/CareerProvider';
-import { addLeaderboardEntry, fetchStartupScore, startFreshRun } from './src/services/leaderboard';
+import { addLeaderboardEntry, fetchStartupScore, hasResumableRun, startFreshRun } from './src/services/leaderboard';
 import { defaultUserSettings, fetchUserSettings, saveUserSettings, UserSettings } from './src/services/settings';
 import { APP_VERSION } from './src/constants/app';
 import { MASTER_SCORE_THRESHOLD, USE_TEST_MASTER_THRESHOLD } from './src/constants/scoring';
@@ -77,9 +77,15 @@ function AppContent() {
   const [isStartingGame, setIsStartingGame] = useState(false);
   const [settings, setSettings] = useState<UserSettings>(defaultUserSettings());
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [canResumeRun, setCanResumeRun] = useState(false);
   const prevScreenRef = useRef<Screen>('home');
   const settingsFromRef = useRef<'home' | 'game'>('home');
   const careerFromRef = useRef<Screen>('home');
+
+  const refreshHomeRunState = useCallback(async () => {
+    const [resumable] = await Promise.all([hasResumableRun()]);
+    setCanResumeRun(resumable);
+  }, []);
 
   useEffect(() => {
     void (async () => {
@@ -91,6 +97,11 @@ function AppContent() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    if (screen !== 'home' || !settingsLoaded) return;
+    void refreshHomeRunState();
+  }, [screen, settingsLoaded, refreshHomeRunState]);
 
   const goToLeaderboard = useCallback((from: Screen) => {
     prevScreenRef.current = from;
@@ -295,7 +306,9 @@ function AppContent() {
           {isStartingGame ? (
             <ActivityIndicator color="#ffffff" />
           ) : (
-            <Text style={styles.startButtonText}>{t(lang, 'startGame')}</Text>
+            <Text style={styles.startButtonText}>
+              {t(lang, canResumeRun ? 'continueGame' : 'startGame')}
+            </Text>
           )}
         </TouchableOpacity>
 
@@ -337,6 +350,7 @@ function AppContent() {
               language={lang}
               isStartingGame={isStartingGame}
               settingsLoaded={settingsLoaded}
+              canResumeRun={canResumeRun}
               onStartGame={() => void handleStartGame()}
               onLeaderboard={() => goToLeaderboard('home')}
               onSettings={() => goToSettings('home')}

@@ -4,6 +4,7 @@ export interface Translations {
   // Home
   appTitle: string;
   startGame: string;
+  continueGame: string;
   leaderboardNav: string;
   settingsNav: string;
   loadingSettings: string;
@@ -116,6 +117,7 @@ export const translations: Record<Language, Translations> = {
     // Home
     appTitle: '오목 (Gomoku)',
     startGame: '게임 시작',
+    continueGame: '이어하기',
     leaderboardNav: '🏅 리더보드',
     settingsNav: '⚙️ 설정',
     loadingSettings: '설정 로딩 중...',
@@ -233,6 +235,7 @@ export const translations: Record<Language, Translations> = {
     // Home
     appTitle: 'Gomoku',
     startGame: 'Start Game',
+    continueGame: 'Continue',
     leaderboardNav: '🏅 Leaderboard',
     settingsNav: '⚙️ Settings',
     loadingSettings: 'Loading settings...',

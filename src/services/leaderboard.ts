@@ -125,6 +125,15 @@ export async function fetchStartupScore(): Promise<number> {
   return Math.max(0, Math.floor(latest.score));
 }
 
+/** Whether the home screen should offer resuming the active local score run. */
+export async function hasResumableRun(): Promise<boolean> {
+  const records = await readRecords();
+  const latest = getLatestRecord(records);
+  if (!latest) return false;
+  if (latest.score >= MASTER_SCORE_THRESHOLD) return false;
+  return true;
+}
+
 export async function clearLeaderboard(): Promise<void> {
   await AsyncStorage.removeItem(LEADERBOARD_STORAGE_KEY);
 }
