@@ -4,6 +4,7 @@ import Board from './Board';
 import GameStatus from './GameStatus';
 import Fireworks from './Fireworks';
 import VictoryPopup from './VictoryPopup';
+import RestartCountdownModal from './RestartCountdownModal';
 import { PromotionOverlay } from './PromotionOverlay';
 import { PlayerAvatar } from './PlayerAvatar';
 import { GameSideHud } from './GameSideHud';
@@ -18,8 +19,10 @@ import {
   checkWin,
   isBoardFull,
   getWinningCells,
+  getFourInARowCellsFromMove,
   resolveBoardSizeFromWindow,
 } from '../utils/gameLogic';
+import { AUTO_RESTART_DELAY_SEC } from '../services/settings';
 import { findBestMove } from '../utils/aiLogic';
 import { MASTER_SCORE_THRESHOLD } from '../constants/scoring';
 import { AI_MOVE_DELAY_MS, AI_PLAYER, EXPERT_THRESHOLD, HUMAN_PLAYER } from '../constants/game';
@@ -50,6 +53,7 @@ interface GameProps {
   playerAvatarId?: AvatarId;
   aiAvatarId?: AvatarId;
   careerModeEnabled?: boolean;
+  autoRestartEnabled?: boolean;
   onCareer?: () => void;
 }
 
@@ -69,6 +73,7 @@ const Game: React.FC<GameProps> = ({
   playerAvatarId = DEFAULT_PLAYER_AVATAR_ID,
   aiAvatarId = DEFAULT_AI_AVATAR_ID,
   careerModeEnabled = false,
+  autoRestartEnabled = false,
   onCareer,
 }) => {
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
@@ -86,6 +91,8 @@ const Game: React.FC<GameProps> = ({
   const [vsAI, setVsAI] = useState<boolean>(true);
   const [aiThinking, setAiThinking] = useState<boolean>(false);
   const [winningCells, setWinningCells] = useState<{ row: number; col: number }[] | null>(null);
+  const [threatCells, setThreatCells] = useState<{ row: number; col: number }[] | null>(null);
+  const [restartCountdown, setRestartCountdown] = useState<number | null>(null);
   const [boardSize, setBoardSize] = useState<{ width: number; height: number }>({ width: 300, height: 300 });
   const [boardCenterTrigger, setBoardCenterTrigger] = useState(0);
   const [showPromotionOverlay, setShowPromotionOverlay] = useState(false);
@@ -95,6 +102,8 @@ const Game: React.FC<GameProps> = ({
   const recordedCareerGenerationRef = useRef(-1);
 
   const aiTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const threatTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const handleRestartRef = useRef<(opts?: { forceHumanStart?: boolean }) => void>(() => {});
   const boardRef = useRef<number[][]>(
     initializeBoard(resolveBoardSizeFromWindow(screenWidth, screenHeight)),
   );
@@ -159,6 +168,11 @@ const Game: React.FC<GameProps> = ({
     setLastMove({ row, col });
 
     if (checkWin(newBoard, row, col, player)) {
+      if (threatTimeoutRef.current) {
+        clearTimeout(threatTimeoutRef.current);
+        threatTimeoutRef.current = null;
+      }
+      setThreatCells(null);
       setBoard(newBoard);
       setWinner(player);
       setWinningCells(getWinningCells(newBoard, row, col, player));
@@ -176,6 +190,22 @@ const Game: React.FC<GameProps> = ({
 
     setBoard(newBoard);
     setCurrentPlayer(player === HUMAN_PLAYER ? AI_PLAYER : HUMAN_PLAYER);
+
+    const shouldShowThreat = player === AI_PLAYER;
+    if (shouldShowThreat) {
+      const fourCells = getFourInARowCellsFromMove(newBoard, row, col, player);
+      if (fourCells) {
+        if (threatTimeoutRef.current) {
+          clearTimeout(threatTimeoutRef.current);
+        }
+        setThreatCells(fourCells);
+        threatTimeoutRef.current = setTimeout(() => {
+          setThreatCells(null);
+          threatTimeoutRef.current = null;
+        }, 2000);
+      }
+    }
+
     return false;
   }, [vsAI, playStoneSound, awardHumanWin]);
 
@@ -276,12 +306,54 @@ const Game: React.FC<GameProps> = ({
     setCurrentPlayer(nextStartingPlayer);
     setWinner(null);
     setWinningCells(null);
+    setThreatCells(null);
+    if (threatTimeoutRef.current) {
+      clearTimeout(threatTimeoutRef.current);
+      threatTimeoutRef.current = null;
+    }
+    setRestartCountdown(null);
     setLastMove(null);
     resetWinnerSound();
     resetCelebration();
     setBoardCenterTrigger((prev) => prev + 1);
     resetTimerForTurn(!vsAI || nextStartingPlayer === HUMAN_PLAYER);
   };
+
+  handleRestartRef.current = handleRestart;
+
+  useEffect(() => {
+    if (winner === null || !autoRestartEnabled || showPromotionOverlay) {
+      setRestartCountdown(null);
+      return;
+    }
+
+    let remaining = AUTO_RESTART_DELAY_SEC;
+    setRestartCountdown(remaining);
+
+    const tick = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) {
+        clearInterval(tick);
+        setRestartCountdown(null);
+        handleRestartRef.current();
+      } else {
+        setRestartCountdown(remaining);
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(tick);
+      setRestartCountdown(null);
+    };
+  }, [winner, autoRestartEnabled, showPromotionOverlay]);
+
+  useEffect(() => {
+    return () => {
+      if (threatTimeoutRef.current) {
+        clearTimeout(threatTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const toggleAIMode = () => {
     setVsAI(!vsAI);
@@ -534,6 +606,7 @@ const Game: React.FC<GameProps> = ({
         onCellPress={handleCellPress}
         lastMove={lastMove}
         winningCells={winningCells}
+        threatCells={threatCells}
         centerTrigger={boardCenterTrigger}
         availableWidth={activeBoardWidth}
         availableHeight={boardSize.height}
@@ -550,6 +623,17 @@ const Game: React.FC<GameProps> = ({
         text={popupText}
         subtitle={popupScoreGain != null && popupScoreGain > 0 ? `+${popupScoreGain}` : undefined}
         duration={popupText ? 4500 : 3000}
+        language={language}
+      />
+      <RestartCountdownModal
+        visible={
+          autoRestartEnabled &&
+          winner !== null &&
+          !showPromotionOverlay &&
+          restartCountdown != null &&
+          restartCountdown > 0
+        }
+        seconds={restartCountdown}
         language={language}
       />
       {aiThinking && vsAI && (
