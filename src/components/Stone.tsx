@@ -1,17 +1,24 @@
 import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated, Easing, Text } from 'react-native';
+import { View, StyleSheet, Animated, Easing } from 'react-native';
 
 interface StoneProps {
   player: number; // 1 for black, 2 for white
   isHighlighted?: boolean;
   isWinningStone?: boolean;
+  isThreatStone?: boolean;
 }
 
-const Stone: React.FC<StoneProps> = ({ player, isHighlighted, isWinningStone }) => {
+const WIN_BLACK_FILL = '#000000';
+const WIN_BLACK_BORDER = '#3D3D3D';
+const WIN_WHITE_FILL = '#FFFFFF';
+const WIN_WHITE_BORDER = '#E5E7EB';
+const THREAT_BLACK_FILL = '#DC2626';
+const THREAT_WHITE_FILL = '#FCA5A5';
+const THREAT_BORDER = '#B91C1C';
+
+const Stone: React.FC<StoneProps> = ({ player, isHighlighted, isWinningStone, isThreatStone }) => {
   const pulse = useRef(new Animated.Value(0)).current;
   const pulseAnimationRef = useRef<Animated.CompositeAnimation | null>(null);
-  const winGlow = useRef(new Animated.Value(0)).current;
-  const winAnimRef = useRef<Animated.CompositeAnimation | null>(null);
 
   useEffect(() => {
     if (!isHighlighted) {
@@ -47,42 +54,34 @@ const Stone: React.FC<StoneProps> = ({ player, isHighlighted, isWinningStone }) 
     };
   }, [isHighlighted, pulse]);
 
-  useEffect(() => {
-    if (!isWinningStone) {
-      winAnimRef.current?.stop();
-      winAnimRef.current = null;
-      winGlow.setValue(0);
-      return;
-    }
-
-    winAnimRef.current?.stop();
-    winGlow.setValue(0);
-    winAnimRef.current = Animated.loop(
-      Animated.sequence([
-        Animated.timing(winGlow, {
-          toValue: 1,
-          duration: 500,
-          easing: Easing.out(Easing.quad),
-          useNativeDriver: true,
-        }),
-        Animated.timing(winGlow, {
-          toValue: 0.4,
-          duration: 500,
-          easing: Easing.in(Easing.quad),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    winAnimRef.current.start();
-
-    return () => {
-      winAnimRef.current?.stop();
-      winAnimRef.current = null;
-    };
-  }, [isWinningStone, winGlow]);
-
   const ringColor = player === 1 ? '#000000' : '#FFFFFF';
-  const winColor = '#f88d3b';
+
+  const stoneBackground =
+    isWinningStone && player === 1
+      ? WIN_BLACK_FILL
+      : isWinningStone && player === 2
+        ? WIN_WHITE_FILL
+        : isThreatStone && player === 1
+          ? THREAT_BLACK_FILL
+          : isThreatStone && player === 2
+            ? THREAT_WHITE_FILL
+            : player === 1
+              ? '#000'
+              : '#fff';
+
+  const stoneBorderColor =
+    isWinningStone && player === 1
+      ? WIN_BLACK_BORDER
+      : isWinningStone && player === 2
+        ? WIN_WHITE_BORDER
+      : isThreatStone
+        ? THREAT_BORDER
+        : player === 2
+          ? '#ccc'
+          : 'transparent';
+
+  const stoneBorderWidth =
+    isWinningStone ? 3 : isThreatStone ? 2.5 : player === 2 ? 1 : 0;
 
   return (
     <View style={styles.container}>
@@ -109,41 +108,18 @@ const Stone: React.FC<StoneProps> = ({ player, isHighlighted, isWinningStone }) 
           ]}
         />
       )}
-      {isWinningStone && (
-        <Animated.View
-          pointerEvents="none"
-          style={[
-            styles.winRing,
-            {
-              borderColor: winColor,
-              opacity: winGlow.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0.6, 1],
-              }),
-              transform: [
-                {
-                  scale: winGlow.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [1.1, 1.4],
-                  }),
-                },
-              ],
-            },
-          ]}
-        />
-      )}
+      {isWinningStone && player === 1 && <View pointerEvents="none" style={styles.winHaloBlack} />}
+      {isWinningStone && player === 2 && <View pointerEvents="none" style={styles.winHaloWhite} />}
+      {isThreatStone && <View pointerEvents="none" style={styles.threatHalo} />}
       <View
         style={[
           styles.stone,
-          { backgroundColor: player === 1 ? '#000' : '#fff' },
-          player === 2 && styles.whiteStone,
-          isHighlighted && (player === 1 ? styles.highlightBlack : styles.highlightWhite),
-          isWinningStone && [styles.winStone, { borderColor: winColor }],
+          { backgroundColor: stoneBackground, borderColor: stoneBorderColor, borderWidth: stoneBorderWidth },
+          isWinningStone && player === 2 && styles.winStoneWhite,
+          player === 2 && !isWinningStone && !isThreatStone && styles.whiteStone,
+          isHighlighted && !isWinningStone && !isThreatStone && (player === 1 ? styles.highlightBlack : styles.highlightWhite),
         ]}
       />
-      {isWinningStone && (
-        <Text style={[styles.winStar, { color: winColor }]} pointerEvents="none">★</Text>
-      )}
     </View>
   );
 };
@@ -171,6 +147,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#ccc',
   },
+  winStoneWhite: {
+    shadowColor: '#FFFFFF',
+    shadowOpacity: 0.65,
+    shadowRadius: 5,
+    elevation: 6,
+  },
   highlightBlack: {
     borderWidth: 2,
     borderColor: '#000000',
@@ -186,26 +168,39 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     borderWidth: 2,
   },
-  winRing: {
+  winHaloBlack: {
     position: 'absolute',
     width: 32,
     height: 32,
     borderRadius: 16,
-    borderWidth: 3,
-    borderColor: '#3B82F6',
+    borderWidth: 2,
+    borderColor: 'rgba(0, 0, 0, 0.85)',
+    backgroundColor: 'rgba(0, 0, 0, 0.18)',
+    zIndex: 1,
   },
-  winStone: {
-    borderWidth: 2.5,
-    borderColor: '#3B82F6',
-  },
-  winStar: {
+  winHaloWhite: {
     position: 'absolute',
-    fontSize: 7,
-    color: '#3B82F6',
-    top: 0,
-    right: 0,
-    zIndex: 20,
-    lineHeight: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: 'rgba(255, 255, 255, 0.52)',
+    shadowColor: '#FFFFFF',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.85,
+    shadowRadius: 6,
+    zIndex: 1,
+  },
+  threatHalo: {
+    position: 'absolute',
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    borderWidth: 2,
+    borderColor: '#EF4444',
+    backgroundColor: 'rgba(239, 68, 68, 0.18)',
+    zIndex: 1,
   },
 });
 

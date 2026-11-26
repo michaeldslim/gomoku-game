@@ -8,6 +8,7 @@ interface BoardProps {
   onCellPress: (row: number, col: number) => void;
   lastMove?: { row: number; col: number } | null;
   winningCells?: { row: number; col: number }[] | null;
+  threatCells?: { row: number; col: number }[] | null;
   centerTrigger?: number;
   /** Override the width used for cell-size calculation (e.g. when board lives in a column) */
   availableWidth?: number;
@@ -24,6 +25,7 @@ const Board: React.FC<BoardProps> = ({
   onCellPress,
   lastMove,
   winningCells,
+  threatCells,
   centerTrigger = 0,
   availableWidth,
   availableHeight,
@@ -108,6 +110,10 @@ const Board: React.FC<BoardProps> = ({
     ? new Set(winningCells.map(c => `${c.row},${c.col}`))
     : null;
 
+  const threatSet = threatCells
+    ? new Set(threatCells.map((c) => `${c.row},${c.col}`))
+    : null;
+
   // Create grid lines (memoized)
   const gridLines = React.useMemo(() => {
     const lines: React.ReactNode[] = [];
@@ -161,6 +167,7 @@ const Board: React.FC<BoardProps> = ({
         const stoneValue = board[row]?.[col] ?? 0;
         const isHighlighted = !!lastMove && lastMove.row === row && lastMove.col === col;
         const isWinningStone = !!winningSet?.has(`${row},${col}`);
+        const isThreatStone = !!threatSet?.has(`${row},${col}`);
         points.push(
           <TouchableOpacity
             key={`point-${row}-${col}`}
@@ -175,14 +182,21 @@ const Board: React.FC<BoardProps> = ({
             onPress={() => onCellPress(row, col)}
             activeOpacity={1}
           >
-            {stoneValue !== 0 && <Stone player={stoneValue} isHighlighted={isHighlighted} isWinningStone={isWinningStone} />}
+            {stoneValue !== 0 && (
+              <Stone
+                player={stoneValue}
+                isHighlighted={isHighlighted}
+                isWinningStone={isWinningStone}
+                isThreatStone={isThreatStone}
+              />
+            )}
           </TouchableOpacity>
         );
       }
     }
 
     return points;
-  }, [board, boardSize, CELL_SIZE, lastMove, winningSet, onCellPress, webNoOutlineStyle]);
+  }, [board, boardSize, CELL_SIZE, lastMove, winningSet, threatSet, onCellPress, webNoOutlineStyle]);
 
   return (
     <View style={styles.container}>
