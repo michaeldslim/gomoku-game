@@ -75,6 +75,58 @@ export const getWinningCells = (
   return null;
 };
 
+const collectLineCells = (
+  board: number[][],
+  row: number,
+  col: number,
+  player: number,
+  dx: number,
+  dy: number,
+): { row: number; col: number }[] => {
+  const cells: { row: number; col: number }[] = [{ row, col }];
+  const size = board.length;
+
+  for (let i = 1; i < 5; i++) {
+    const r = row + i * dx;
+    const c = col + i * dy;
+    if (r >= 0 && r < size && c >= 0 && c < size && board[r][c] === player) {
+      cells.push({ row: r, col: c });
+    } else break;
+  }
+
+  for (let i = 1; i < 5; i++) {
+    const r = row - i * dx;
+    const c = col - i * dy;
+    if (r >= 0 && r < size && c >= 0 && c < size && board[r][c] === player) {
+      cells.push({ row: r, col: c });
+    } else break;
+  }
+
+  return cells;
+};
+
+/** Cells forming a line of exactly four consecutive stones through the last move, or null. */
+export const getFourInARowCellsFromMove = (
+  board: number[][],
+  row: number,
+  col: number,
+  player: number,
+): { row: number; col: number }[] | null => {
+  const directions = [
+    [1, 0],
+    [0, 1],
+    [1, 1],
+    [1, -1],
+  ];
+
+  for (const [dx, dy] of directions) {
+    const cells = collectLineCells(board, row, col, player, dx, dy);
+    if (cells.length === 4) return cells;
+  }
+
+  return null;
+};
+
 // Check if the board is full (draw)
 export const isBoardFull = (board: number[][]): boolean => {
   // Check entire board (all cells playable)
