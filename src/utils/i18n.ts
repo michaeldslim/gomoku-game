@@ -36,6 +36,7 @@ export interface Translations {
   blackWins: string;
   whiteWins: string;
   restartGame: string;
+  restartGameCountdown: string;
   leaderboardBtn: string;
 
   // VictoryPopup
@@ -78,6 +79,9 @@ export interface Translations {
   volume: string;
   timerLabel: string;
   timerHint: string;
+  autoRestartLabel: string;
+  autoRestartHint: string;
+  autoRestartModalHint: string;
   intermediateModeLabel: string;
   intermediateModeHint: string;
   expertModeLabel: string;
@@ -151,6 +155,7 @@ export const translations: Record<Language, Translations> = {
     blackWins: '흑돌(⚫) 승리!',
     whiteWins: '백돌(⚪) 승리!',
     restartGame: '게임 다시 시작',
+    restartGameCountdown: '게임 다시 시작 ({seconds})',
     leaderboardBtn: '리더보드',
 
     // VictoryPopup
@@ -193,6 +198,9 @@ export const translations: Record<Language, Translations> = {
     volume: '볼륨',
     timerLabel: '타이머',
     timerHint: '플레이어 차례가 시작되면 15초의 제한 시간이 적용됩니다.',
+    autoRestartLabel: '자동 다시 시작',
+    autoRestartHint: '게임 종료 후 5초 안에 아무 동작이 없으면 새 게임이 자동으로 시작됩니다.',
+    autoRestartModalHint: '「게임 다시 시작」을 누르면 바로 시작',
     intermediateModeLabel: '중급 모드 풀 (점수 < 80)',
     intermediateModeHint: '1 = 가장 어려움, 5 = 가장 쉬움',
     expertModeLabel: '고급 모드 풀 (점수 >= 80)',
@@ -264,6 +272,7 @@ export const translations: Record<Language, Translations> = {
     blackWins: 'Black(⚫) Wins!',
     whiteWins: 'White(⚪) Wins!',
     restartGame: 'Restart',
+    restartGameCountdown: 'Restart ({seconds})',
     leaderboardBtn: 'Leaderboard',
 
     // VictoryPopup
@@ -306,6 +315,9 @@ export const translations: Record<Language, Translations> = {
     volume: 'Volume',
     timerLabel: 'Timer',
     timerHint: 'Enable 15-second turn timer for human turns.',
+    autoRestartLabel: 'Auto restart',
+    autoRestartHint: 'After a game ends, start a new game in 5 seconds if you take no action.',
+    autoRestartModalHint: 'Tap Restart to begin immediately',
     intermediateModeLabel: 'Intermediate Mode Pool (Score < 80)',
     intermediateModeHint: '1 = hardest, 5 = easier',
     expertModeLabel: 'Expert Mode Pool (Score >= 80)',

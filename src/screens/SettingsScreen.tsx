@@ -68,6 +68,7 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
   const [playerAvatarId, setPlayerAvatarId] = useState(initialSettings.playerAvatarId);
   const [aiAvatarId, setAiAvatarId] = useState(initialSettings.aiAvatarId);
   const [careerModeEnabled, setCareerModeEnabled] = useState(initialSettings.careerModeEnabled);
+  const [autoRestartEnabled, setAutoRestartEnabled] = useState(initialSettings.autoRestartEnabled);
   const [avatarsSectionVisible, setAvatarsSectionVisible] = useState(false);
   useEffect(() => {
     setUserHandle(initialSettings.userHandle);
@@ -80,6 +81,7 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
     setPlayerAvatarId(initialSettings.playerAvatarId);
     setAiAvatarId(initialSettings.aiAvatarId);
     setCareerModeEnabled(initialSettings.careerModeEnabled);
+    setAutoRestartEnabled(initialSettings.autoRestartEnabled);
     setLanguage(initialSettings.language);
   }, [initialSettings]);
 
@@ -99,6 +101,7 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
         playerAvatarId,
         aiAvatarId,
         careerModeEnabled,
+        autoRestartEnabled,
         ...patch,
       };
       await onSave(next);
@@ -314,6 +317,31 @@ export default function SettingsScreen({ initialSettings, onBack, onSave, onOpen
               onPress={() => { setTimerEnabled(false); autoSave({ timerEnabled: false }); }}
             >
               <Text style={[styles.chipText, !timerEnabled && styles.chipTextActive]}>{t(language, 'off')}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>{t(language, 'autoRestartLabel')}</Text>
+          <Text style={styles.hint}>{t(language, 'autoRestartHint')}</Text>
+          <View style={styles.chipRow}>
+            <TouchableOpacity
+              style={[styles.chip, autoRestartEnabled && styles.chipActive]}
+              onPress={() => {
+                setAutoRestartEnabled(true);
+                void autoSave({ autoRestartEnabled: true });
+              }}
+            >
+              <Text style={[styles.chipText, autoRestartEnabled && styles.chipTextActive]}>{t(language, 'on')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.chip, !autoRestartEnabled && styles.chipActive]}
+              onPress={() => {
+                setAutoRestartEnabled(false);
+                void autoSave({ autoRestartEnabled: false });
+              }}
+            >
+              <Text style={[styles.chipText, !autoRestartEnabled && styles.chipTextActive]}>{t(language, 'off')}</Text>
             </TouchableOpacity>
           </View>
         </View>

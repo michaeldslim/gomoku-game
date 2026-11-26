@@ -176,6 +176,7 @@ function AppContent() {
           onLeaderboard={() => goToLeaderboard('game')}
           onSettings={() => goToSettings('game')}
           timerEnabled={settings.timerEnabled}
+          autoRestartEnabled={settings.autoRestartEnabled}
           intermediateTopPoolSize={settings.intermediateTopPoolSize}
           expertTopPool={settings.expertTopPool}
           language={settings.language}

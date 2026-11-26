@@ -24,6 +24,8 @@ export const DEFAULT_BG_MUSIC_ENABLED = false;
 export const DEFAULT_BG_MUSIC_VOLUME = 0.2;
 export const DEFAULT_LANGUAGE: Language = 'ko';
 export const DEFAULT_CAREER_MODE_ENABLED = false;
+export const DEFAULT_AUTO_RESTART_ENABLED = false;
+export const AUTO_RESTART_DELAY_SEC = 5;
 
 export interface UserSettings {
   userHandle: string;
@@ -37,6 +39,7 @@ export interface UserSettings {
   playerAvatarId: AvatarId;
   aiAvatarId: AvatarId;
   careerModeEnabled: boolean;
+  autoRestartEnabled: boolean;
 }
 
 const clamp = (value: number, min: number, max: number): number =>
@@ -100,6 +103,13 @@ const normalizeCareerModeEnabled = (value: unknown): boolean => {
   return value;
 };
 
+const normalizeAutoRestartEnabled = (value: unknown): boolean => {
+  if (typeof value !== 'boolean') {
+    return DEFAULT_AUTO_RESTART_ENABLED;
+  }
+  return value;
+};
+
 const normalizeSettings = (raw: unknown): UserSettings => {
   const source = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
 
@@ -115,6 +125,7 @@ const normalizeSettings = (raw: unknown): UserSettings => {
     playerAvatarId: resolveAvatarId(source.playerAvatarId, DEFAULT_PLAYER_AVATAR_ID),
     aiAvatarId: resolveAvatarId(source.aiAvatarId, DEFAULT_AI_AVATAR_ID),
     careerModeEnabled: normalizeCareerModeEnabled(source.careerModeEnabled),
+    autoRestartEnabled: normalizeAutoRestartEnabled(source.autoRestartEnabled),
   };
 };
 
@@ -130,6 +141,7 @@ export const defaultUserSettings = (): UserSettings => ({
   playerAvatarId: DEFAULT_PLAYER_AVATAR_ID,
   aiAvatarId: DEFAULT_AI_AVATAR_ID,
   careerModeEnabled: DEFAULT_CAREER_MODE_ENABLED,
+  autoRestartEnabled: DEFAULT_AUTO_RESTART_ENABLED,
 });
 
 export async function fetchUserSettings(): Promise<UserSettings> {
